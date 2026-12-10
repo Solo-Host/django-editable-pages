@@ -116,11 +116,22 @@ The package works in two modes:
 | `EDITABLE_PAGES_URLS` | Static `page_type -> frontend path` mapping | Docs/help/legal defaults |
 | `EDITABLE_PAGES_DEFAULT_URL` | Fallback frontend path | `/` |
 | `EDITABLE_PAGES_URL_RESOLVER` | Callable or dotted path resolving `page -> str` | unset |
+| `EDITABLE_PAGES_CLIENT_HEADER` | HTTP header used to distinguish native clients from browsers | unset (web) |
 | `EDITABLE_PAGES_LEGAL_PAGE_TYPES` | Page types returned by `legal_policies` | `("terms_of_service", "privacy_policy")` |
 | `EDITABLE_PAGES_CACHE_TIMEOUTS` | Cache TTLs for `content_pages` and `faqs` | `900`, `604800` |
 | `EDITABLE_PAGES_CACHE_TIMEOUT_RESOLVER` | Callable or dotted path resolving cache TTLs | unset |
 | `EDITABLE_PAGES_CACHE_INVALIDATOR` | Optional host invalidation hook | unset |
 | `EDITABLE_PAGES_CACHE_NAMESPACE` | Cache key namespace prefix | `editable_pages` |
+
+Pages default to `display_targets="both"`; editors can select `web` or `mobile`
+without changing public vs. signed-in visibility. When the client header is
+configured, `android`, `ios`, and `mobile` select the mobile surface. Missing
+or other values select web. The API varies responses on that header and caches
+each surface separately. Because clients control the header, this is a display
+setting, not authorization. Existing pages remain available on both surfaces
+after migration. Consumers can use the optional `seo_title` and
+`meta_description` for document metadata, falling back to `title` when
+`seo_title` is blank.
 
 ### TinyMCE defaults
 

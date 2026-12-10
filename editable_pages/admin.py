@@ -13,6 +13,7 @@ class EditablePageAdmin(SimpleHistoryAdmin):
         "page_type",
         "slug",
         "visibility",
+        "display_targets",
         "is_active",
         "is_featured",
         "display_order",
@@ -22,20 +23,25 @@ class EditablePageAdmin(SimpleHistoryAdmin):
     list_filter = [
         "page_type",
         "visibility",
+        "display_targets",
         "is_active",
         "is_featured",
         "created_at",
         "updated_at",
         "last_modified_by",
     ]
-    search_fields = ["title", "slug", "content", "meta_description"]
+    search_fields = ["title", "slug", "content", "seo_title", "meta_description"]
     prepopulated_fields = {"slug": ("title",)}
     readonly_fields = ["created_at", "updated_at"]
     ordering = ["display_order", "page_type", "title"]
     fieldsets = (
         (
             "Basic Information",
-            {"fields": ("page_type", "title", "slug", "meta_description")},
+            {"fields": ("page_type", "title", "slug")},
+        ),
+        (
+            "Search metadata",
+            {"fields": ("seo_title", "meta_description")},
         ),
         (
             "Content",
@@ -47,7 +53,7 @@ class EditablePageAdmin(SimpleHistoryAdmin):
         ),
         (
             "Visibility & Status",
-            {"fields": ("visibility", "is_active", "is_featured")},
+            {"fields": ("visibility", "display_targets", "is_active", "is_featured")},
         ),
         (
             "Version Control",

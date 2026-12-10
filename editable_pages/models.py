@@ -25,6 +25,11 @@ class EditablePage(models.Model):
         (VISIBILITY_AUTHENTICATED, "Authenticated users only"),
     ]
 
+    class DisplayTarget(models.TextChoices):
+        BOTH = "both", "Web and mobile"
+        WEB = "web", "Web only"
+        MOBILE = "mobile", "Mobile app only"
+
     page_type = models.CharField(
         max_length=50,
         choices=get_page_type_choices,
@@ -34,6 +39,11 @@ class EditablePage(models.Model):
     slug = models.SlugField(max_length=200, unique=True, help_text="Stable public slug.")
     table_of_contents = HTMLField(blank=True, help_text="Optional HTML table of contents.")
     content = HTMLField(help_text="Trusted rich HTML content managed by operators.")
+    seo_title = models.CharField(
+        max_length=70,
+        blank=True,
+        help_text="Optional search title. If blank, use the page title.",
+    )
     meta_description = models.CharField(
         max_length=160,
         blank=True,
@@ -58,6 +68,12 @@ class EditablePage(models.Model):
         choices=VISIBILITY_CHOICES,
         default=VISIBILITY_PUBLIC,
         help_text="Who can access this page through the read-only API.",
+    )
+    display_targets = models.CharField(
+        max_length=6,
+        choices=DisplayTarget.choices,
+        default=DisplayTarget.BOTH,
+        help_text="Which client surfaces can display this page. Not an access-control setting.",
     )
     content_source = models.CharField(
         max_length=20,

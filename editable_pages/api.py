@@ -3,13 +3,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from django.utils.cache import patch_vary_headers
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from .cache import get_cached_payload, set_cached_payload
-from .conf import get_legal_page_types
+from .conf import get_client_header, get_legal_page_types
 from .models import EditablePage
 from .serializers import EditablePageListSerializer, EditablePagePublicSerializer
 
@@ -35,14 +36,33 @@ class EditablePageViewSet(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         user = getattr(self.request, "user", None)
         is_authenticated = bool(user and user.is_authenticated)
-        queryset = super().get_queryset().filter(is_active=True)
+        target = self._display_target(self.request)
+        queryset = super().get_queryset().filter(
+            is_active=True,
+            display_targets__in=(EditablePage.DisplayTarget.BOTH, target),
+        )
         if not is_authenticated:
             queryset = queryset.filter(visibility=EditablePage.VISIBILITY_PUBLIC)
         return queryset
 
+    def _display_target(self, request: Request) -> EditablePage.DisplayTarget:
+        header = get_client_header()
+        client = request.headers.get(header, "").strip().lower() if header else ""
+        if client in {"android", "ios", "mobile"}:
+            return EditablePage.DisplayTarget.MOBILE
+        return EditablePage.DisplayTarget.WEB
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(request, response, *args, **kwargs)
+        header = get_client_header()
+        if header:
+            patch_vary_headers(response, (header,))
+        return response
+
     def _cache_variant(self, request: Request) -> str:
         user = getattr(request, "user", None)
-        return "authenticated" if bool(user and user.is_authenticated) else "public"
+        visibility = "authenticated" if bool(user and user.is_authenticated) else "public"
+        return f"{visibility}:{self._display_target(request)}"
 
     def _payload_response(
         self,
