@@ -70,6 +70,10 @@ def get_default_page_url() -> str:
     return str(_setting("DEFAULT_URL", "/"))
 
 
+def get_client_header() -> str:
+    return str(_setting("CLIENT_HEADER", ""))
+
+
 def resolve_page_url(page: Any) -> str:
     resolver = _resolve_callable(_setting("URL_RESOLVER", None))
     if resolver is not None:

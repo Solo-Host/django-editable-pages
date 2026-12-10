@@ -130,6 +130,48 @@ def test_retrieve_page_by_slug(client: APIClient, pages: dict[str, EditablePage]
 
 
 @pytest.mark.django_db
+@override_settings(EDITABLE_PAGES_CLIENT_HEADER="X-Test-Client")
+def test_display_targets_filter_cached_indexes_and_details(
+    client: APIClient,
+    pages: dict[str, EditablePage],
+) -> None:
+    faq = pages["faq"]
+    faq.display_targets = EditablePage.DisplayTarget.WEB
+    faq.seo_title = "Frequently asked questions"
+    faq.save()
+    mobile_page = EditablePage.objects.create(
+        page_type="faq",
+        title="App FAQ",
+        slug="app-faq",
+        content="<p>App only</p>",
+        display_targets=EditablePage.DisplayTarget.MOBILE,
+        is_featured=True,
+    )
+    for route, query in (
+        ("pages-list", {}),
+        ("pages-by-type", {"page_type": "faq"}),
+        ("pages-featured", {}),
+        ("pages-faqs", {}),
+    ):
+        url = reverse(f"editable_pages:{route}")
+        web = client.get(url, query)
+        android = client.get(url, query, HTTP_X_TEST_CLIENT="Android")
+        assert "X-Test-Client" in web["Vary"]
+        assert faq.slug in {item["slug"] for item in web.data}
+        assert mobile_page.slug not in {item["slug"] for item in web.data}
+        assert faq.slug not in {item["slug"] for item in android.data}
+        assert mobile_page.slug in {item["slug"] for item in android.data}
+
+    url = reverse("editable_pages:pages-detail", args=[faq.slug])
+    web = client.get(url)
+    assert web.data["seo_title"] == faq.seo_title
+    assert web.data["display_targets"] == "web"
+    assert client.get(url, HTTP_X_TEST_CLIENT="ios").status_code == status.HTTP_404_NOT_FOUND
+    terms_url = reverse("editable_pages:pages-detail", args=["terms"])
+    assert client.get(terms_url, HTTP_X_TEST_CLIENT="ios").status_code == status.HTTP_200_OK
+
+
+@pytest.mark.django_db
 def test_by_type_requires_page_type_parameter(client: APIClient) -> None:
     response = client.get(reverse("editable_pages:pages-by-type"))
 

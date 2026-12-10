@@ -140,6 +140,8 @@ def test_export_uses_package_model_label_and_parent_slug() -> None:
         slug="child",
         content="<p>Child</p>",
         parent_page=parent,
+        display_targets=EditablePage.DisplayTarget.WEB,
+        seo_title="Child search title",
     )
 
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as temp:
@@ -150,6 +152,8 @@ def test_export_uses_package_model_label_and_parent_slug() -> None:
     assert data[0]["model"] == "editable_pages.editablepage"
     child_entry = next(item for item in data if item["fields"]["slug"] == "child")
     assert child_entry["fields"]["parent_page_slug"] == "parent"
+    assert child_entry["fields"]["display_targets"] == "web"
+    assert child_entry["fields"]["seo_title"] == "Child search title"
 
 
 @pytest.mark.django_db
@@ -218,10 +222,12 @@ def test_export_seed_format_can_filter_fixture_managed_pages() -> None:
             "slug": "help",
             "table_of_contents": "",
             "content": "<p>Help</p>",
+            "seo_title": "",
             "meta_description": "",
             "display_order": 0,
             "parent_page_slug": None,
             "visibility": EditablePage.VISIBILITY_AUTHENTICATED,
+            "display_targets": EditablePage.DisplayTarget.BOTH,
             "is_active": True,
             "is_featured": False,
             "version_notes": "",
